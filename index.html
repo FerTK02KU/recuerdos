@@ -65,8 +65,8 @@ details{margin-top:18px;opacity:.9}summary{cursor:pointer;opacity:.8}details ol{
 .gbox.open{animation:none}.gbox.open .gl{transform:translateY(-130%) rotate(-22deg)}.gbox.open .glow{opacity:1;transform:scale(9)}
 .leave{display:grid!important;place-items:center;z-index:30;animation:gout 1.3s forwards;pointer-events:none}
 @keyframes gout{to{opacity:0;transform:scale(1.5)}}
-#bgA,#bgB{position:absolute;left:0;top:0;width:100%;height:100%;opacity:0;transition:opacity 1s}#shade{position:absolute;inset:0;background:rgba(0,0,0,.5)}
-#slides{position:absolute;inset:0}
+#bgA,#bgB{position:absolute;left:0;top:0;width:100%;height:100%;opacity:0;transition:opacity 1s;z-index:0;pointer-events:none}#shade{position:absolute;inset:0;background:rgba(0,0,0,.5);z-index:0}
+#slides{position:absolute;inset:0;z-index:1}
 .slide{position:absolute;inset:0;display:grid;place-items:center;padding:6vmin;will-change:transform,opacity}
 .slide figure{margin:0;text-align:center}.slide img{width:100%;height:100%;object-fit:cover;object-position:center 30%;animation:kb var(--d) ease-out both}
 @keyframes kb{from{transform:scale(1.16)}to{transform:scale(1)}}
@@ -111,7 +111,7 @@ body.prev .ctl{display:flex;position:absolute;top:max(34px,calc(env(safe-area-in
 #wall{display:flex;flex-wrap:wrap;justify-content:center;gap:14px;max-width:1000px;margin:auto}
 #wall .pol{width:clamp(120px,28vw,190px);padding:8px 8px 0;animation:rise .7s both}#wall .pol figcaption{font-size:1.05rem;min-height:2em;padding:4px 0 6px}
 .acts{margin-top:2.4em;display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
-canvas{position:fixed;inset:0;pointer-events:none;z-index:50}
+#cv{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:50}
 @media(prefers-reduced-motion:reduce){.ball{display:none}.slide,.slide img{animation:none!important}}
 </style></head><body>
 <section id="ed" class="on">
@@ -131,12 +131,12 @@ canvas{position:fixed;inset:0;pointer-events:none;z-index:50}
 </section>
 <section id="gift"><div class="balls"></div><div class="gwrap"><p class="script" id="gf"></p><h1 class="big" id="gt"></h1>
  <div class="gbox" id="gbox" role="button" tabindex="0" aria-label="Abrir regalo"><div class="glow"></div><div class="gb"></div><div class="gl"><div class="bow"></div></div></div><small>Toca el regalo</small></div></section>
-<section id="stage"><canvas id="bgA" width="96" height="54"></canvas><canvas id="bgB" width="96" height="54"></canvas><div id="shade"></div><div class="balls"></div><div id="slides"></div><div class="hud" id="hud"></div>
+<section id="stage"><canvas id="bgA" width="160" height="90"></canvas><canvas id="bgB" width="160" height="90"></canvas><div id="shade"></div><div id="slides"></div><div class="hud" id="hud"></div>
  <div class="ctl"><button class="sec" id="pv" aria-label="Anterior">⏮</button><button id="pp" aria-label="Pausa">⏸</button><button class="sec" id="nx" aria-label="Siguiente">⏭</button><button class="sec" id="mu" aria-label="Silenciar">🔊</button><button class="sec" id="ex" aria-label="Salir">✕</button></div></section>
 <section id="fin"><div class="balls"></div><div class="in">
  <div id="wish"><div class="cake" id="cake"><div class="t1"></div><div class="t2"></div><div class="cd" style="left:62px"><div class="fl"></div></div><div class="cd" style="left:100px"><div class="fl"></div></div><div class="cd" style="left:138px"><div class="fl"></div></div></div>
   <p class="script">Pide un deseo y sopla las velas</p><button id="blow">Soplar las velas</button></div>
- <div id="rev"><h2 class="big" id="ft"></h2><p class="msg script" id="fm"></p><p class="sig script" id="ff"></p><div id="wall"></div>
+ <div id="rev"><h2 class="big" id="ft"></h2><p class="msg script" id="fmsg"></p><p class="sig script" id="ff"></p><div id="wall"></div>
   <div class="acts"><button id="re">Ver otra vez</button><button class="sec" id="ed2">Volver a editar</button></div></div></div></section>
 <canvas id="cv"></canvas><audio id="au" preload="auto"></audio>
 <script>addEventListener('error',e=>{const d=document.createElement('div');d.style.cssText='position:fixed;left:0;right:0;top:0;z-index:99;background:#b00020;color:#fff;padding:10px 14px;font:14px sans-serif';d.textContent='Error: '+e.message+(e.filename?' ('+e.filename.split('/').pop()+', línea '+e.lineno+')':'');document.body.append(d)})</script>
@@ -250,7 +250,7 @@ function seek(k){k=Math.max(0,k);if(k>=seg.length)return;T=seg[k].s+.01;if(isFin
 function pause(p){paused=p;$('#stage').classList.toggle('paused',p);$('#pp').textContent=p?'▶':'⏸';p?au.pause():au.play().catch(()=>{})}
 function finale(){cancelAnimationFrame(raf);const w=$('#wall');w.innerHTML='';
  D.photos.forEach((p,i)=>{const f=document.createElement('figure');f.className='pol';f.style.cssText=`--r:${(i*53%9)-4}deg;transform:rotate(var(--r));margin:0;animation-delay:${i*.15}s`;f.innerHTML=`<div class="ph"><img src="${p.url}" alt="" style="animation:none"></div><figcaption class="script">${esc(p.cap||'')}</figcaption>`;w.append(f)});
- $('#ft').textContent=D.who?`¡Feliz cumpleaños, ${D.who}!`:'¡Feliz cumpleaños!';$('#fm').textContent=D.msg||'';$('#ff').textContent=D.from?'— '+D.from:'';
+ $('#ft').textContent=D.who?`¡Feliz cumpleaños, ${D.who}!`:'¡Feliz cumpleaños!';$('#fmsg').textContent=D.msg||'';$('#ff').textContent=D.from?'— '+D.from:'';
  $('#cake').classList.remove('off');$('#wish').style.display='block';$('#rev').style.display='none';$('#ed2').style.display=PREV?'':'none';show('fin');$('#fin').scrollTop=0}
 $('#blow').onclick=()=>{$('#cake').classList.add('off');boom(cv.width/2,cv.height*.4,160);setTimeout(()=>{$('#wish').style.display='none';$('#rev').style.display='block';boom(cv.width*.2,cv.height*.7,120);boom(cv.width*.8,cv.height*.7,120)},900)};
 $('#pp').onclick=()=>pause(!paused);$('#nx').onclick=()=>seek(ix+1);$('#pv').onclick=()=>seek(ix-1);
