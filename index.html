@@ -157,7 +157,7 @@ let D=null,PREV=false;
 function style(d){const f=FONTS[d.font]||FONTS.romantico,t=THEMES[d.theme]||THEMES.fiesta,r=document.documentElement.style;
  r.setProperty('--f1',`'${f[0]}'`);r.setProperty('--f2',`'${f[1]}'`);r.setProperty('--f3',`'${f[2]}'`);r.setProperty('--fw',f[3]);['bg','bg2','a1','a2','a3'].forEach((k,i)=>r.setProperty('--'+k,t[i+1]))}
 const esc=s=>{const d=document.createElement('div');d.textContent=s;return d.innerHTML};
-const show=id=>document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id==id));
+const show=id=>{if(id=='ed'||id=='gift'){cancelAnimationFrame(raf);au.pause();P=[]}cv.style.display=id=='ed'?'none':'';document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id==id))};
 /* guardado */
 const idb=()=>new Promise((a,b)=>{const r=indexedDB.open('recuerdos',2);r.onupgradeneeded=()=>{if(!r.result.objectStoreNames.contains('kv'))r.result.createObjectStore('kv')};r.onsuccess=()=>a(r.result);r.onerror=b});
 async function save(){try{const d=await idb(),o={...S,mu:'',photos:S.photos.map(p=>p&&{blob:p.blob,cap:p.cap})};d.transaction('kv','readwrite').objectStore('kv').put(o,'s')}catch(e){}}
@@ -188,7 +188,8 @@ const slugify=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')
 const shrink=async b=>{const im=await createImageBitmap(b),k=Math.min(1,1600/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);return new Promise(r=>c.toBlob(r,'image/jpeg',.85))};
 $('#pack').onclick=async()=>{const P=$('#pt'),btn=$('#pack'),pb=$('#pb'),ph=S.photos.filter(Boolean);
  if(!ph.length){P.textContent='Sube al menos una foto.';return}
- if(!SB_URL||!SB_KEY||SB_KEY.includes('PEGA')){P.textContent='Falta configurar las claves de Supabase en config.js.';return}
+ if(!window.RECUERDOS){P.textContent='No se encontró config.js. Súbelo al repositorio junto a index.html.';return}
+ if(!SB_URL||!SB_KEY||SB_KEY.includes('PEGA')){P.textContent='En config.js todavía falta tu clave (dice PEGA_AQUI…). Pégala, guarda y recarga con Ctrl+F5.';return}
  btn.disabled=true;$('#out').classList.remove('on');pb.style.display='block';pb.firstElementChild.style.width='0';P.textContent='Preparando fotos…';
  try{const id=[...crypto.getRandomValues(new Uint8Array(10))].map(b=>'abcdefghijkmnpqrstuvwxyz23456789'[b%32]).join(''),jobs=[];
   const cfg={title:S.title,who:S.who,from:S.from,gift:S.gift,msg:S.msg,font:S.font,theme:S.theme,tr:S.tr,photos:[],music:null};
@@ -210,7 +211,7 @@ function boom(x=cv.width/2,y=cv.height*.6,n=90){for(let i=0;i<n;i++){const a=Mat
 /* globos */
 function balls(){document.querySelectorAll('.balls').forEach(b=>{if(b.children.length)return;for(let k=0;k<12;k++){const e=document.createElement('div');e.className='ball';e.style.cssText=`left:${k*8+2}%;background:var(--a${k%3+1});animation-duration:${9+Math.random()*8}s;animation-delay:${-Math.random()*14}s;scale:${.7+Math.random()*.6}`;b.append(e)}})}
 /* línea de tiempo sincronizada con la canción */
-let seg=[],ix=-1,T=0,last=0,paused=false,raf,fin=0,bgi=0;
+let started=false,wait=0,seg=[],ix=-1,T=0,last=0,paused=false,raf,fin=0,bgi=0;
 const pick=(a,p)=>{let x;do x=a[Math.random()*a.length|0];while(x==p&&a.length>1);return x};
 function plan(){const total=isFinite(au.duration)?au.duration:75,n=D.photos.length,intro=4,outro=Math.min(14,total*.22),per=Math.max(2.4,(total-intro-outro)/n);
  seg=[{s:0,e:intro,t:1}];let pt,pl;D.photos.forEach((p,i)=>{pt=pick(TR[D.tr]||TR.mezcla,pt);pl=pick(['pol','full','circ','pol'],pl);seg.push({s:intro+i*per,e:intro+(i+1)*per,p,tr:pt,lay:pl})});fin=intro+n*per}
@@ -221,14 +222,17 @@ function slide(k){ix=k;const s=seg[k],old=$('#slides').lastElementChild;if(old){
  else{e.className='slide t-'+s.tr;const c=esc(s.p.cap||''),u=s.p.url;
   e.innerHTML=s.lay=='full'?`<figure class="full"><img src="${u}" alt=""><figcaption class="script">${c}</figcaption></figure>`:`<figure class="${s.lay}"><div class="ph"><img src="${u}" alt=""></div><figcaption class="script">${c}</figcaption></figure>`;bg(u);if(k%3==1)boom()}
  $('#slides').append(e)}
-function tick(now){raf=requestAnimationFrame(tick);if(!last)last=now;const dt=Math.min(.1,(now-last)/1000);last=now;if(paused)return;T+=dt;
- if(!au.paused&&!au.ended&&Math.abs(au.currentTime-T)>.6)au.currentTime=T;
+function tick(now){raf=requestAnimationFrame(tick);if(!last)last=now;const dt=Math.min(.1,(now-last)/1000);last=now;if(paused)return;
+ const ok=!au.paused&&au.readyState>=3&&!au.ended&&!au.error;
+ if(ok){started=true;wait=0;T=au.currentTime}
+ else if(au.ended||au.error||(!started&&(wait+=dt)>4))T+=dt;
+ else return; // cargando la música: esperar sin saltar
  if(T>=fin)return finale();
  const k=seg.findIndex(s=>T>=s.s&&T<s.e);if(k!=ix&&k>-1)slide(k);
  document.querySelectorAll('#hud b').forEach((b,i)=>b.style.width=(i<ix?100:i>ix?0:(T-seg[i].s)/(seg[i].e-seg[i].s)*100)+'%')}
-async function start(){if(!isFinite(au.duration))await new Promise(r=>{au.onloadedmetadata=r;setTimeout(r,2000)});
- cancelAnimationFrame(raf);plan();T=0;ix=-1;last=0;paused=false;$('#stage').classList.remove('paused');$('#pp').textContent='⏸';
- $('#slides').innerHTML='';$('#hud').innerHTML=seg.map(()=>'<i><b></b></i>').join('');au.currentTime=0;au.play().catch(()=>{});show('stage');raf=requestAnimationFrame(tick)}
+async function start(fresh){if(!isFinite(au.duration))await new Promise(r=>{au.onloadedmetadata=r;setTimeout(r,2000)});
+ cancelAnimationFrame(raf);plan();if(fresh)au.currentTime=0;T=au.currentTime;started=false;wait=0;ix=-1;last=0;paused=false;$('#stage').classList.remove('paused');$('#pp').textContent='⏸';
+ $('#slides').innerHTML='';$('#hud').innerHTML=seg.map(()=>'<i><b></b></i>').join('');au.play().catch(()=>{});show('stage');raf=requestAnimationFrame(tick)}
 function seek(k){k=Math.max(0,k);if(k>=seg.length)return;T=seg[k].s+.01;if(isFinite(au.duration)&&T<au.duration)au.currentTime=T}
 function pause(p){paused=p;$('#stage').classList.toggle('paused',p);$('#pp').textContent=p?'▶':'⏸';p?au.pause():au.play().catch(()=>{})}
 function finale(){cancelAnimationFrame(raf);const w=$('#wall');w.innerHTML='';
@@ -239,7 +243,7 @@ $('#blow').onclick=()=>{$('#cake').classList.add('off');boom(cv.width/2,cv.heigh
 $('#pp').onclick=()=>pause(!paused);$('#nx').onclick=()=>seek(ix+1);$('#pv').onclick=()=>seek(ix-1);
 $('#mu').onclick=()=>{au.muted=!au.muted;$('#mu').textContent=au.muted?'🔇':'🔊'};
 $('#ex').onclick=()=>{cancelAnimationFrame(raf);au.pause();PREV?show('ed'):run(D)};
-$('#re').onclick=start;$('#ed2').onclick=()=>{au.pause();show('ed')};
+$('#re').onclick=()=>start(true);$('#ed2').onclick=()=>{au.pause();show('ed')};
 addEventListener('keydown',e=>{if(!$('#stage').classList.contains('on'))return;if(e.key=='ArrowRight')seek(ix+1);if(e.key=='ArrowLeft')seek(ix-1);if(e.key==' '){e.preventDefault();pause(!paused)}});
 /* regalo */
 let opened=false;
