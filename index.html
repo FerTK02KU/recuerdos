@@ -231,7 +231,11 @@ function slide(k){ix=k;bars.forEach((b,i)=>b.style.transform=i<k?'scaleX(1)':'sc
  if(s.t){e.className='slide t-fade';e.innerHTML=`<div class="card" style="text-align:center"><p class="script">${esc(D.who?'Para '+D.who:'Para ti')}</p><h2 class="big">${esc(D.title||'Recuerdos')}</h2><p class="sub">${esc(D.from?'con cariño, '+D.from:'con cariño')}</p></div>`;bg(D.photos[0].url);boom(cv.width/2,cv.height/2,150)}
  else{e.className='slide t-'+s.tr;const c=esc(s.p.cap||''),u=s.p.url;
   e.innerHTML=s.lay=='full'?`<figure class="full"><img src="${u}" alt="" decoding="async"><figcaption class="script">${c}</figcaption></figure>`:`<figure class="${s.lay}"><div class="ph"><img src="${u}" alt="" decoding="async"></div><figcaption class="script">${c}</figcaption></figure>`;bg(u);if(k%3==1)boom()}
- $('#slides').append(e)}
+ $('#slides').append(e);
+ TY=null;const ce=e.querySelector('figcaption');
+ if(ce&&s.p&&s.p.cap){TY={txt:s.p.cap,s:s.s,cur:-1,a:document.createElement('span'),b:document.createElement('span')};TY.b.style.visibility='hidden';TY.b.textContent=s.p.cap;ce.textContent='';ce.append(TY.a,TY.b)}}
+let TY=null;
+function typeTick(){if(!TY)return;const n=Math.max(0,Math.min(TY.txt.length,Math.floor((T-TY.s-1)*16)));if(n==TY.cur)return;TY.cur=n;TY.a.textContent=TY.txt.slice(0,n);TY.b.textContent=TY.txt.slice(n)}
 function tick(now){raf=requestAnimationFrame(tick);if(!last)last=now;const dt=Math.min(.1,(now-last)/1000);last=now;if(paused)return;
  const ok=!au.paused&&au.readyState>=3&&!au.ended&&!au.error;
  if(ok){started=true;wait=0;T=au.currentTime}
@@ -239,6 +243,7 @@ function tick(now){raf=requestAnimationFrame(tick);if(!last)last=now;const dt=Ma
  else return; // cargando la música: esperar sin saltar
  if(T>=fin)return finale();
  const k=seg.findIndex(s=>T>=s.s&&T<s.e);if(k!=ix&&k>-1)slide(k);
+ typeTick();
  if(bars[ix])bars[ix].style.transform=`scaleX(${Math.min(1,(T-seg[ix].s)/(seg[ix].e-seg[ix].s))})`}
 async function start(fresh){
  await Promise.race([Promise.all(D.photos.map(p=>new Promise(r=>{const i=new Image();IM[p.url]=i;i.onload=()=>(i.decode?i.decode().then(r,r):r());i.onerror=r;i.src=p.url}))),new Promise(r=>setTimeout(r,8000))]);
