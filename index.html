@@ -214,7 +214,7 @@ let seg=[],ix=-1,T=0,last=0,paused=false,raf,fin=0,bgi=0;
 const pick=(a,p)=>{let x;do x=a[Math.random()*a.length|0];while(x==p&&a.length>1);return x};
 function plan(){const total=isFinite(au.duration)?au.duration:75,n=D.photos.length,intro=4,outro=Math.min(14,total*.22),per=Math.max(2.4,(total-intro-outro)/n);
  seg=[{s:0,e:intro,t:1}];let pt,pl;D.photos.forEach((p,i)=>{pt=pick(TR[D.tr]||TR.mezcla,pt);pl=pick(['pol','full','circ','pol'],pl);seg.push({s:intro+i*per,e:intro+(i+1)*per,p,tr:pt,lay:pl})});fin=intro+n*per}
-function bg(u){const a=$('#bgA'),b=$('#bgB'),x=bgi^=1?a:b,y=bgi?b:a;x.style.backgroundImage=`url(${u})`;x.style.opacity=1;y.style.opacity=0}
+function bg(u){bgi^=1;const x=$(bgi?'#bgA':'#bgB'),y=$(bgi?'#bgB':'#bgA');x.style.backgroundImage=`url(${u})`;x.style.opacity=1;y.style.opacity=0}
 function slide(k){ix=k;const s=seg[k],old=$('#slides').lastElementChild;if(old){old.classList.add('out');setTimeout(()=>old.remove(),700)}
  const e=document.createElement('div');e.style.setProperty('--d',(s.e-s.s)+'s');e.style.setProperty('--r',(Math.random()*8-4)+'deg');
  if(s.t){e.className='slide t-iris';e.innerHTML=`<div class="card" style="text-align:center"><p class="script">${esc(D.who?'Para '+D.who:'Para ti')}</p><h2 class="big">${esc(D.title||'Recuerdos')}</h2><p class="sub">${esc(D.from?'con cariño, '+D.from:'con cariño')}</p></div>`;bg(D.photos[0].url);boom(cv.width/2,cv.height/2,150)}
