@@ -138,11 +138,11 @@ canvas{position:fixed;inset:0;pointer-events:none;z-index:50}
  <div id="rev"><h2 class="big" id="ft"></h2><p class="msg script" id="fm"></p><p class="sig script" id="ff"></p><div id="wall"></div>
   <div class="acts"><button id="re">Ver otra vez</button><button class="sec" id="ed2">Volver a editar</button></div></div></div></section>
 <canvas id="cv"></canvas><audio id="au" preload="auto"></audio>
+<script>addEventListener('error',e=>{const d=document.createElement('div');d.style.cssText='position:fixed;left:0;right:0;top:0;z-index:99;background:#b00020;color:#fff;padding:10px 14px;font:14px sans-serif';d.textContent='Error: '+e.message+(e.filename?' ('+e.filename.split('/').pop()+', línea '+e.lineno+')':'');document.body.append(d)})</script>
+<script src="config.js"></script>
 <script>
-/* ====== CONFIGURA ESTO (Supabase > Project Settings > API) ====== */
-const SB_URL='https://ikzyjivdnjzkcfayvmib.supabase.co',SB_KEY='sb_publishable_nlBM8CAtvQ9Ylv_FMwwjmQ_Q2Q4BteM',SITE=''; // SITE: dirección pública de esta página (opcional)
-/* ================================================================= */
-const $=s=>document.querySelector(s),N=15,au=$('#au');  
+const CFG=window.RECUERDOS||{},SB_URL=(CFG.url||'').replace(/\/+$/,''),SB_KEY=CFG.key||'',BUCKET='regalos',SITE=CFG.site||'';
+const $=s=>document.querySelector(s),N=15,au=$('#au');
 const PUB=`${SB_URL}/storage/v1/object/public/${BUCKET}/`;
 const MIME={mp3:'audio/mpeg',m4a:'audio/mp4',aac:'audio/aac',wav:'audio/wav',ogg:'audio/ogg',flac:'audio/flac',webm:'audio/webm'};
 function up(path,blob,type,onp){return new Promise((ok,no)=>{const x=new XMLHttpRequest();x.open('POST',`${SB_URL}/storage/v1/object/${BUCKET}/${path}`);
@@ -188,7 +188,7 @@ const slugify=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')
 const shrink=async b=>{const im=await createImageBitmap(b),k=Math.min(1,1600/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);return new Promise(r=>c.toBlob(r,'image/jpeg',.85))};
 $('#pack').onclick=async()=>{const P=$('#pt'),btn=$('#pack'),pb=$('#pb'),ph=S.photos.filter(Boolean);
  if(!ph.length){P.textContent='Sube al menos una foto.';return}
- if(SB_URL.includes('TU-PROYECTO')){P.textContent='Falta configurar Supabase al inicio del script (SB_URL y SB_KEY).';return}
+ if(!SB_URL||!SB_KEY||SB_KEY.includes('PEGA')){P.textContent='Falta configurar las claves de Supabase en config.js.';return}
  btn.disabled=true;$('#out').classList.remove('on');pb.style.display='block';pb.firstElementChild.style.width='0';P.textContent='Preparando fotos…';
  try{const id=[...crypto.getRandomValues(new Uint8Array(10))].map(b=>'abcdefghijkmnpqrstuvwxyz23456789'[b%32]).join(''),jobs=[];
   const cfg={title:S.title,who:S.who,from:S.from,gift:S.gift,msg:S.msg,font:S.font,theme:S.theme,tr:S.tr,photos:[],music:null};
